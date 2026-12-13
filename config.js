@@ -1,12 +1,12 @@
-// Настройки сайта. Меняй только этот файл.
-// Пока supabaseUrl и supabaseAnonKey пустые, сайт работает в демо-режиме:
-// данные хранятся только в твоём браузере, вход в админку — с любым паролем.
+// Site settings. This is the only file you need to change.
+// While supabaseUrl and supabaseAnonKey are empty, the site runs in demo mode:
+// data stays in your browser only, and any password opens the admin panel.
 
 window.TASKS_CONFIG = {
-  title: "Задачи",
-  subtitle: "Общий список дел. Предлагай новые задачи и дополняй существующие — всё появится после проверки.",
+  title: "Tasks",
+  subtitle: "A shared to-do list. Suggest new tasks and add to existing ones. Everything appears after review.",
 
-  // Оба значения есть в Supabase: кнопка Connect вверху проекта или Settings → API Keys.
-  supabaseUrl: "https://wxybhhcucdzqylbwkhhb.supabase.co",      // например "https://abcdefgh.supabase.co"
-  supabaseAnonKey: "sb_publishable_8fveE1687Muy_WEx274oeA_whLIeewu"   // publishable key (sb_publishable_...) или старый anon key. НИКОГДА не secret / service_role!
+  // Both values are in Supabase: the Connect button at the top of the project, or Settings → API Keys.
+  supabaseUrl: "https://wxybhhcucdzqylbwkhhb.supabase.co",      // for example "https://abcdefgh.supabase.co"
+  supabaseAnonKey: "sb_publishable_8fveE1687Muy_WEx274oeA_whLIeewu"   // publishable key (sb_publishable_...) or the legacy anon key. NEVER secret / service_role!
 };

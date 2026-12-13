@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Задачи</title>
-<meta name="description" content="Общий список задач: предлагай новые и дополняй существующие.">
+<title>Tasks</title>
+<meta name="description" content="A shared task list: suggest new tasks and add to existing ones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@ h1,h2,h3{line-height:1.08;margin:0;font-weight:800}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* кнопки и поля */
+/* buttons and fields */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--bg);font-family:inherit;font-weight:700;font-size:15px;line-height:1;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.danger{background:transparent;color:var(--red);border-color:currentColor}
@@ -64,13 +64,13 @@ label.f small{font-weight:500;color:var(--slate)}
 <header class="top">
   <div class="wrap">
     <div>
-      <h1><a href="#" id="siteTitle">Задачи</a></h1>
+      <h1><a href="#" id="siteTitle">Tasks</a></h1>
       <p id="siteSub"></p>
     </div>
-    <div class="count" aria-live="polite"><b id="count">…</b><span id="countLbl">задач</span></div>
+    <div class="count" aria-live="polite"><b id="count">…</b><span id="countLbl">tasks</span></div>
   </div>
 </header>
-<div class="demo" id="demo" hidden><div class="wrap">Демо-режим: Supabase ещё не подключён, это примеры задач, и всё хранится только в этом браузере. Как подключить — в README.</div></div>
+<div class="demo" id="demo" hidden><div class="wrap">Demo mode: Supabase is not connected yet, these are sample tasks, and everything is stored only in this browser. See the README to connect it.</div></div>
 
 <style>
 main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
@@ -90,11 +90,11 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
 <main class="wrap">
   <section id="v-list">
     <div class="bar">
-      <input class="in" id="q" type="search" placeholder="Поиск по задачам" aria-label="Поиск по задачам">
-      <a class="btn" href="#new">Предложить задачу</a>
+      <input class="in" id="q" type="search" placeholder="Search tasks" aria-label="Search tasks">
+      <a class="btn" href="#new">Suggest a task</a>
     </div>
     <ul class="list" id="list"></ul>
-    <p class="empty" id="empty">Загружаем задачи…</p>
+    <p class="empty" id="empty">Loading tasks…</p>
   </section>
 
 <style>
@@ -116,7 +116,7 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
   <section id="v-task" class="task"></section>
 
   <section id="v-new">
-    <a class="back" href="#">← Все задачи</a>
+    <a class="back" href="#">← All tasks</a>
     <div id="newBody"></div>
   </section>
 
@@ -136,7 +136,7 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
 .login{max-width:420px}
 </style>
   <section id="v-admin">
-    <a class="back" href="#">← Все задачи</a>
+    <a class="back" href="#">← All tasks</a>
     <div id="adminBody"></div>
   </section>
 </main>
@@ -149,32 +149,32 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
 #toast.err{background:var(--red);color:#fff}
 </style>
 <footer class="wrap foot">
-  <span>Предложения публикуются после проверки.</span>
-  <a href="#admin" id="adminLink">Админ</a>
+  <span>Suggestions are published after review.</span>
+  <a href="#admin" id="adminLink">Admin</a>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js";
-const C = Object.assign({ title: "Задачи", subtitle: "", supabaseUrl: "", supabaseAnonKey: "" }, window.TASKS_CONFIG || {});
+const C = Object.assign({ title: "Tasks", subtitle: "", supabaseUrl: "", supabaseAnonKey: "" }, window.TASKS_CONFIG || {});
 const $ = s => document.querySelector(s);
 
-/* ---------- утилиты ---------- */
+/* ---------- utilities ---------- */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// текст с переносами строк и кликабельными https-ссылками
+// text with line breaks and clickable https links
 const rich = s => String(s ?? "").split(/(https:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/g)
   .map((p, i) => i % 2 ? `<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>` : esc(p)).join("");
-const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
+const plural = (n, f) => f[n === 1 ? 0 : 1];
 const firstLine = s => String(s || "").split("\n").find(l => l.trim()) || "";
 function when(iso) {
   const d = new Date(iso), diff = (Date.now() - d) / 1000;
-  if (diff < 60) return "только что";
-  if (diff < 3600) return Math.floor(diff / 60) + " мин назад";
-  if (diff < 86400) { const h = Math.floor(diff / 3600); return h + " " + plural(h, ["час", "часа", "часов"]) + " назад"; }
-  if (diff < 172800) return "вчера";
+  if (diff < 60) return "just now";
+  if (diff < 3600) return Math.floor(diff / 60) + " min ago";
+  if (diff < 86400) { const h = Math.floor(diff / 3600); return h + " " + plural(h, ["hour", "hours"]) + " ago"; }
+  if (diff < 172800) return "yesterday";
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
 }
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -189,15 +189,15 @@ const errText = e => (e && (e.message || e.error_description)) || String(e);
 function loadScript(src) {
   return new Promise((ok, fail) => {
     const s = document.createElement("script"); s.src = src; s.onload = ok;
-    s.onerror = () => fail(new Error("Не удалось загрузить библиотеку Supabase"));
+    s.onerror = () => fail(new Error("Could not load the Supabase library"));
     document.head.appendChild(s);
   });
 }
 const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, f) => setTimeout(() => f(new Error(msg)), ms))]);
 
-/* ---------- хранилище: Supabase ---------- */
+/* ---------- storage: Supabase ---------- */
 async function supaStore() {
-  await withTimeout(loadScript(SUPABASE_JS), 10000, "Не удалось загрузить библиотеку Supabase");
+  await withTimeout(loadScript(SUPABASE_JS), 10000, "Could not load the Supabase library");
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
   const ok = r => { if (r.error) throw r.error; return r.data; };
   let admin = null;
@@ -243,7 +243,7 @@ async function supaStore() {
   return api;
 }
 
-/* ---------- хранилище: демо (только этот браузер) ---------- */
+/* ---------- storage: demo (this browser only) ---------- */
 function demoStore() {
   const KEY = "tasks-demo-v1";
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -251,20 +251,20 @@ function demoStore() {
   let db = null, admin = ls.get(KEY + "-admin") === "1";
   function seed() {
     const t = [
-      { id: uid(), title: "Найти дом на выходные", description: "Нужен дом на 6–8 человек на конец января, недалеко от станции, с кухней.\nБюджет — до 60 на человека за ночь.", author: "Лёша", created_at: ago(70) },
-      { id: uid(), title: "Собрать плейлист для дороги", description: "Часа на четыре езды. Кидайте ссылки и пожелания по жанрам, потом я соберу всё в один плейлист.", author: "Маша", created_at: ago(30) },
-      { id: uid(), title: "Посчитать, кто кому должен после поездки", description: "Сделать табличку: кто сколько потратил на еду, бензин и жильё, и посчитать переводы.", author: null, created_at: ago(5) }
+      { id: uid(), title: "Find a house for the weekend", description: "We need a house for 6–8 people at the end of January, near a station, with a kitchen.\nBudget: up to 60 per person per night.", author: "Alex", created_at: ago(70) },
+      { id: uid(), title: "Make a road trip playlist", description: "About four hours of driving. Send links and genre requests, and I will put it all into one playlist.", author: "Mia", created_at: ago(30) },
+      { id: uid(), title: "Work out who owes whom after the trip", description: "Make a table of who spent how much on food, fuel and lodging, then work out the transfers.", author: null, created_at: ago(5) }
     ];
     return {
       tasks: t,
       notes: [
-        { id: uid(), task_id: t[0].id, body: "Нашла два варианта, оба с камином. Второй дешевле, но там одна ванная.", author: "Аня", created_at: ago(50) },
-        { id: uid(), task_id: t[0].id, body: "Надо проверить, есть ли парковка на две машины.", author: "Лёша", created_at: ago(20) },
-        { id: uid(), task_id: t[1].id, body: "Только не три часа одного и того же альбома подряд, пожалуйста.", author: "Дима", created_at: ago(10) }
+        { id: uid(), task_id: t[0].id, body: "Found two options, both with a fireplace. The second is cheaper but has only one bathroom.", author: "Anna", created_at: ago(50) },
+        { id: uid(), task_id: t[0].id, body: "We should check whether there is parking for two cars.", author: "Alex", created_at: ago(20) },
+        { id: uid(), task_id: t[1].id, body: "Just not three hours of the same album in a row, please.", author: "Dan", created_at: ago(10) }
       ],
       suggestions: [
-        { id: uid(), kind: "task", task_id: null, title: "Устроить кино-вечер", body: "Выбрать фильм голосованием, у кого есть проектор?", author: "Дима", status: "pending", created_at: ago(2) },
-        { id: uid(), kind: "note", task_id: t[2].id, title: null, body: "Можно просто завести общий список трат в телефоне и в конце всё сложить.", author: "Маша", status: "pending", created_at: ago(1) }
+        { id: uid(), kind: "task", task_id: null, title: "Host a movie night", body: "Pick the film by vote. Who has a projector?", author: "Dan", status: "pending", created_at: ago(2) },
+        { id: uid(), kind: "note", task_id: t[2].id, title: null, body: "We could just keep a shared expense list on our phones and add it all up at the end.", author: "Mia", status: "pending", created_at: ago(1) }
       ]
     };
   }
@@ -298,7 +298,7 @@ function demoStore() {
     },
     async approve(sid, title, body) {
       const s = get().suggestions.find(x => x.id === sid && x.status === "pending");
-      if (!s) throw new Error("Предложение не найдено или уже обработано");
+      if (!s) throw new Error("Suggestion not found or already processed");
       await api.publish({ ...s, title: (title && title.trim()) || s.title, body: body ?? s.body });
       s.status = "approved"; s.reviewed_at = now(); save();
     },
@@ -310,28 +310,28 @@ function demoStore() {
   return api;
 }
 
-/* ---------- состояние ---------- */
+/* ---------- state ---------- */
 let S = null, data = { tasks: [], notes: [] }, ready = false, loadError = "";
 let isAdmin = false, signedIn = false, editing = null, adminTab = "pending";
-const sent = {};                 // формы, которые только что отправили: показываем «спасибо»
+const sent = {};                 // forms that were just sent: show a thank-you message
 const myName = () => ls.get("tasks-name") || "";
 
 async function refresh() {
   try {
-    data = await withTimeout(S.load(), 10000, "Сервер не ответил за 10 секунд");
+    data = await withTimeout(S.load(), 10000, "The server did not respond within 10 seconds");
     loadError = "";
   } catch (e) { loadError = errText(e); }
   ready = true;
   const n = data.tasks.length;
   $("#count").textContent = loadError ? "—" : n;
-  $("#countLbl").textContent = plural(n, ["задача", "задачи", "задач"]);
+  $("#countLbl").textContent = plural(n, ["task", "tasks"]);
 }
 
-/* ---------- список ---------- */
+/* ---------- list ---------- */
 function renderList() {
   const empty = $("#empty");
-  if (!ready) { empty.hidden = false; empty.textContent = "Загружаем задачи…"; return; }
-  if (loadError) { $("#list").innerHTML = ""; empty.hidden = false; empty.textContent = "Не получилось загрузить задачи: " + loadError; return; }
+  if (!ready) { empty.hidden = false; empty.textContent = "Loading tasks…"; return; }
+  if (loadError) { $("#list").innerHTML = ""; empty.hidden = false; empty.textContent = "Could not load tasks: " + loadError; return; }
   const q = $("#q").value.trim().toLowerCase();
   const counts = {};
   for (const n of data.notes) counts[n.task_id] = (counts[n.task_id] || 0) + 1;
@@ -340,114 +340,114 @@ function renderList() {
     const c = counts[t.id] || 0;
     return `<li><a href="#t-${esc(t.id)}">
       <span class="t">${esc(t.title)}</span>
-      <span class="n">${c ? `<b>${c}</b>${plural(c, ["дополнение", "дополнения", "дополнений"])}` : ""}</span>
+      <span class="n">${c ? `<b>${c}</b>${plural(c, ["addition", "additions"])}` : ""}</span>
       <span class="d">${esc(firstLine(t.description)) || "&nbsp;"}</span>
     </a></li>`;
   }).join("");
   empty.hidden = items.length > 0;
-  empty.textContent = q ? "Ничего не нашлось." : "Пока нет ни одной задачи. Предложи первую!";
+  empty.textContent = q ? "Nothing found." : "No tasks yet. Suggest the first one!";
 }
 
-/* ---------- задача ---------- */
-const authorField = () => `<label class="f"><span>Твоё имя <small>необязательно</small></span><input class="in" name="author" maxlength="60" autocomplete="nickname" value="${esc(myName())}"></label>`;
+/* ---------- task ---------- */
+const authorField = () => `<label class="f"><span>Your name <small>optional</small></span><input class="in" name="author" maxlength="60" autocomplete="nickname" value="${esc(myName())}"></label>`;
 const honeypot = `<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">`;
 
 function renderTask(id) {
   const box = $("#v-task");
-  if (!ready) { box.innerHTML = `<p class="empty">Загружаем…</p>`; return; }
+  if (!ready) { box.innerHTML = `<p class="empty">Loading…</p>`; return; }
   const t = data.tasks.find(x => x.id === id);
-  if (!t) { box.innerHTML = `<a class="back" href="#">← Все задачи</a><p class="empty">Такой задачи нет — возможно, её удалили.</p>`; return; }
+  if (!t) { box.innerHTML = `<a class="back" href="#">← All tasks</a><p class="empty">No such task. It may have been deleted.</p>`; return; }
   const notes = data.notes.filter(n => n.task_id === id);
   const by = t.author ? `${esc(t.author)} · ` : "";
   const head = editing === id ? `
     <form class="form" id="editForm" data-id="${esc(t.id)}" style="margin-top:8px">
-      <label class="f">Название<input class="in" name="title" required maxlength="120" value="${esc(t.title)}"></label>
-      <label class="f">Описание<textarea class="in" name="body" maxlength="4000" rows="6">${esc(t.description)}</textarea></label>
-      <div class="row"><button class="btn">Сохранить</button><button class="btn ghost" type="button" data-act="cancel-edit">Отмена</button></div>
+      <label class="f">Title<input class="in" name="title" required maxlength="120" value="${esc(t.title)}"></label>
+      <label class="f">Description<textarea class="in" name="body" maxlength="4000" rows="6">${esc(t.description)}</textarea></label>
+      <div class="row"><button class="btn">Save</button><button class="btn ghost" type="button" data-act="cancel-edit">Cancel</button></div>
     </form>` : `
     <h2>${esc(t.title)}</h2>
     <div class="meta">${by}${esc(when(t.created_at))}</div>
     ${t.description ? `<div class="desc rich">${rich(t.description)}</div>` : ""}
-    ${isAdmin ? `<div class="row admin-tools"><button class="btn ghost small" data-act="edit" data-id="${esc(t.id)}">Редактировать</button><button class="btn danger small" data-act="del-task" data-id="${esc(t.id)}">Удалить задачу</button></div>` : ""}`;
+    ${isAdmin ? `<div class="row admin-tools"><button class="btn ghost small" data-act="edit" data-id="${esc(t.id)}">Edit</button><button class="btn danger small" data-act="del-task" data-id="${esc(t.id)}">Delete task</button></div>` : ""}`;
   const list = notes.length ? `<ol>${notes.map(n => `<li>
       <div class="rich">${rich(n.body)}</div>
-      <div class="meta">${n.author ? esc(n.author) + " · " : ""}${esc(when(n.created_at))}${isAdmin ? ` <button class="linkbtn" data-act="del-note" data-id="${esc(n.id)}">удалить</button>` : ""}</div>
-    </li>`).join("")}</ol>` : `<p class="hint">Пока никто ничего не добавил.</p>`;
+      <div class="meta">${n.author ? esc(n.author) + " · " : ""}${esc(when(n.created_at))}${isAdmin ? ` <button class="linkbtn" data-act="del-note" data-id="${esc(n.id)}">delete</button>` : ""}</div>
+    </li>`).join("")}</ol>` : `<p class="hint">Nobody has added anything yet.</p>`;
   const form = sent["note-" + id] ? `
-    <div class="ok"><h3>Спасибо!</h3><p class="hint">Дополнение появится здесь, когда админ его одобрит.</p>
-      <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="more-note" data-id="${esc(id)}">Добавить ещё</button></div></div>` : `
+    <div class="ok"><h3>Thank you!</h3><p class="hint">Your addition will appear here once an admin approves it.</p>
+      <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="more-note" data-id="${esc(id)}">Add another</button></div></div>` : `
     <form class="add form" id="noteForm" data-id="${esc(id)}">
-      <h3>Добавить к задаче</h3>
-      <label class="f">Что хочешь добавить<textarea class="in" name="body" required maxlength="4000" rows="4" placeholder="Идея, ссылка, уточнение…"></textarea></label>
+      <h3>Add to this task</h3>
+      <label class="f">What would you like to add?<textarea class="in" name="body" required maxlength="4000" rows="4" placeholder="An idea, a link, a clarification…"></textarea></label>
       ${authorField()}${honeypot}
-      <div class="row"><button class="btn">${isAdmin ? "Опубликовать" : "Отправить на проверку"}</button>
-      ${isAdmin ? "" : `<p class="hint">Появится после одобрения.</p>`}</div>
+      <div class="row"><button class="btn">${isAdmin ? "Publish" : "Send for review"}</button>
+      ${isAdmin ? "" : `<p class="hint">It will appear after approval.</p>`}</div>
     </form>`;
-  box.innerHTML = `<a class="back" href="#">← Все задачи</a>${head}
-    <section class="notes"><h3>Дополнения${notes.length ? " · " + notes.length : ""}</h3>${list}</section>${form}`;
+  box.innerHTML = `<a class="back" href="#">← All tasks</a>${head}
+    <section class="notes"><h3>Additions${notes.length ? " · " + notes.length : ""}</h3>${list}</section>${form}`;
 }
 
-/* ---------- новая задача ---------- */
+/* ---------- new task ---------- */
 function renderNew() {
   $("#newBody").innerHTML = sent.task ? `
-    <div class="ok" style="margin-top:12px"><h3>Спасибо!</h3><p class="hint">Задача появится в списке, когда админ её одобрит.</p>
-      <div class="row" style="margin-top:14px"><a class="btn" href="#">К списку задач</a><button class="btn ghost" data-act="more-task">Предложить ещё</button></div></div>` : `
+    <div class="ok" style="margin-top:12px"><h3>Thank you!</h3><p class="hint">The task will appear in the list once an admin approves it.</p>
+      <div class="row" style="margin-top:14px"><a class="btn" href="#">Back to tasks</a><button class="btn ghost" data-act="more-task">Suggest another</button></div></div>` : `
     <form class="form" id="newForm" style="margin-top:8px;max-width:640px">
-      <h2 style="font-size:32px">Новая задача</h2>
-      <label class="f">Название<input class="in" name="title" required maxlength="120" placeholder="Коротко: что нужно сделать"></label>
-      <label class="f"><span>Описание <small>необязательно</small></span><textarea class="in" name="body" maxlength="4000" rows="6" placeholder="Подробности, ссылки, сроки…"></textarea></label>
+      <h2 style="font-size:32px">New task</h2>
+      <label class="f">Title<input class="in" name="title" required maxlength="120" placeholder="In short: what needs to be done"></label>
+      <label class="f"><span>Description <small>optional</small></span><textarea class="in" name="body" maxlength="4000" rows="6" placeholder="Details, links, deadlines…"></textarea></label>
       ${authorField()}${honeypot}
-      <div class="row"><button class="btn">${isAdmin ? "Опубликовать" : "Отправить на проверку"}</button>
-      ${isAdmin ? "" : `<p class="hint">Регистрация не нужна. Задача появится после одобрения.</p>`}</div>
+      <div class="row"><button class="btn">${isAdmin ? "Publish" : "Send for review"}</button>
+      ${isAdmin ? "" : `<p class="hint">No sign-up needed. The task will appear after approval.</p>`}</div>
     </form>`;
 }
 
-/* ---------- админка ---------- */
+/* ---------- admin ---------- */
 async function renderAdmin() {
   const box = $("#adminBody");
-  if (!S) { box.innerHTML = `<p class="empty">Загружаем…</p>`; return; }
+  if (!S) { box.innerHTML = `<p class="empty">Loading…</p>`; return; }
   if (!isAdmin) {
     box.innerHTML = `
       <form class="form login" id="loginForm" style="margin-top:8px">
-        <h2 style="font-size:32px">Вход для админа</h2>
-        ${signedIn ? `<p class="hint" style="color:var(--red)">Ты вошёл, но этот аккаунт не админ. Добавь его в таблицу admins (см. README) или войди другим.</p>` : ""}
-        ${S.demo ? `<p class="hint">В демо-режиме подойдут любые email и пароль.</p>` : ""}
+        <h2 style="font-size:32px">Admin sign in</h2>
+        ${signedIn ? `<p class="hint" style="color:var(--red)">You are signed in, but this account is not an admin. Add it to the admins table (see README) or sign in with another one.</p>` : ""}
+        ${S.demo ? `<p class="hint">In demo mode any email and password will work.</p>` : ""}
         <label class="f">Email<input class="in" name="email" type="email" required autocomplete="username"></label>
-        <label class="f">Пароль<input class="in" name="password" type="password" required autocomplete="current-password"></label>
-        <div class="row"><button class="btn">Войти</button>${signedIn ? `<button class="btn ghost" type="button" data-act="logout">Выйти</button>` : ""}</div>
+        <label class="f">Password<input class="in" name="password" type="password" required autocomplete="current-password"></label>
+        <div class="row"><button class="btn">Sign in</button>${signedIn ? `<button class="btn ghost" type="button" data-act="logout">Sign out</button>` : ""}</div>
       </form>`;
     return;
   }
-  box.innerHTML = `<div class="adm-h"><h2>Модерация</h2><button class="btn ghost small" data-act="logout">Выйти</button></div><p class="empty">Загружаем предложения…</p>`;
+  box.innerHTML = `<div class="adm-h"><h2>Moderation</h2><button class="btn ghost small" data-act="logout">Sign out</button></div><p class="empty">Loading suggestions…</p>`;
   let pending, shown;
   try {
     pending = await S.suggestions("pending");
     shown = adminTab === "pending" ? pending : await S.suggestions(adminTab);
-  } catch (e) { box.querySelector(".empty").textContent = "Ошибка: " + errText(e); return; }
+  } catch (e) { box.querySelector(".empty").textContent = "Error: " + errText(e); return; }
   if (location.hash !== "#admin") return;
-  const titleOf = id => (data.tasks.find(t => t.id === id) || {}).title || "удалённой задаче";
+  const titleOf = id => (data.tasks.find(t => t.id === id) || {}).title || "a deleted task";
   const tab = (k, label, n) => `<button data-act="tab" data-tab="${k}" aria-pressed="${adminTab === k}">${label}${n ? `<span class="k">${n}</span>` : ""}</button>`;
   const card = s => {
-    const head = s.kind === "task" ? `<span class="tag">Новая задача</span>`
-      : `<span class="tag note">Дополнение</span><span>к <a href="#t-${esc(s.task_id)}">«${esc(titleOf(s.task_id))}»</a></span>`;
-    const who = `<div class="meta">${s.author ? esc(s.author) : "Без имени"} · ${esc(when(s.created_at))}${s.reviewed_at ? ` · <span class="st-${esc(s.status)}">${s.status === "approved" ? "одобрено" : "отклонено"}</span> ${esc(when(s.reviewed_at))}` : ""}</div>`;
+    const head = s.kind === "task" ? `<span class="tag">New task</span>`
+      : `<span class="tag note">Addition</span><span>to <a href="#t-${esc(s.task_id)}">“${esc(titleOf(s.task_id))}”</a></span>`;
+    const who = `<div class="meta">${s.author ? esc(s.author) : "Anonymous"} · ${esc(when(s.created_at))}${s.reviewed_at ? ` · <span class="st-${esc(s.status)}">${s.status === "approved" ? "approved" : "rejected"}</span> ${esc(when(s.reviewed_at))}` : ""}</div>`;
     if (s.status !== "pending") return `<article class="sg"><div class="sg-h">${head}</div>
       ${s.title ? `<b>${esc(s.title)}</b>` : ""}${s.body ? `<div class="rich">${rich(s.body)}</div>` : ""}${who}</article>`;
     return `<article class="sg" data-id="${esc(s.id)}" data-kind="${esc(s.kind)}"><div class="sg-h">${head}</div>
-      ${s.kind === "task" ? `<input class="in" name="title" maxlength="120" value="${esc(s.title)}" aria-label="Название">` : ""}
-      <textarea class="in" name="body" maxlength="4000" rows="3" aria-label="Текст">${esc(s.body)}</textarea>
+      ${s.kind === "task" ? `<input class="in" name="title" maxlength="120" value="${esc(s.title)}" aria-label="Title">` : ""}
+      <textarea class="in" name="body" maxlength="4000" rows="3" aria-label="Text">${esc(s.body)}</textarea>
       ${who}
-      <div class="row"><button class="btn" data-act="approve">Одобрить</button><button class="btn ghost" data-act="reject">Отклонить</button>
-      <span class="hint">Текст можно поправить перед публикацией.</span></div></article>`;
+      <div class="row"><button class="btn" data-act="approve">Approve</button><button class="btn ghost" data-act="reject">Reject</button>
+      <span class="hint">You can edit the text before publishing.</span></div></article>`;
   };
-  box.innerHTML = `<div class="adm-h"><h2>Модерация</h2><button class="btn ghost small" data-act="logout">Выйти</button></div>
-    <div class="tabs">${tab("pending", "Ждут", pending.length)}${tab("approved", "Одобренные")}${tab("rejected", "Отклонённые")}</div>
-    ${shown.length ? shown.map(card).join("") : `<p class="empty">${adminTab === "pending" ? "Новых предложений нет." : "Здесь пока пусто."}</p>`}`;
+  box.innerHTML = `<div class="adm-h"><h2>Moderation</h2><button class="btn ghost small" data-act="logout">Sign out</button></div>
+    <div class="tabs">${tab("pending", "Pending", pending.length)}${tab("approved", "Approved")}${tab("rejected", "Rejected")}</div>
+    ${shown.length ? shown.map(card).join("") : `<p class="empty">${adminTab === "pending" ? "No new suggestions." : "Nothing here yet."}</p>`}`;
   updateAdminLink(pending.length);
 }
-function updateAdminLink(n) { $("#adminLink").textContent = isAdmin ? (n ? `Модерация · ${n}` : "Модерация") : "Админ"; }
+function updateAdminLink(n) { $("#adminLink").textContent = isAdmin ? (n ? `Moderation · ${n}` : "Moderation") : "Admin"; }
 
-/* ---------- роутинг ---------- */
+/* ---------- routing ---------- */
 let lastView = "";
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -465,7 +465,7 @@ function route() {
 addEventListener("hashchange", route);
 $("#q").addEventListener("input", renderList);
 
-/* ---------- формы ---------- */
+/* ---------- forms ---------- */
 const cooldown = () => {
   const last = +ls.get("tasks-last") || 0;
   return Date.now() - last < 15000;
@@ -480,15 +480,15 @@ document.addEventListener("submit", async e => {
       const author = trim("author");
       if (author) ls.set("tasks-name", author);
       const isNote = f.id === "noteForm", key = isNote ? "note-" + f.dataset.id : "task";
-      if (trim("website")) { sent[key] = true; return route(); }          // бот заполнил скрытое поле
-      if (!isAdmin && cooldown()) return toast("Подожди несколько секунд перед следующим предложением", true);
+      if (trim("website")) { sent[key] = true; return route(); }          // a bot filled in the hidden field
+      if (!isAdmin && cooldown()) return toast("Wait a few seconds before the next suggestion", true);
       const s = isNote ? { kind: "note", task_id: f.dataset.id, body: trim("body"), author }
                        : { kind: "task", title: trim("title"), body: trim("body"), author };
-      if (isNote ? !s.body : !s.title) return toast(isNote ? "Напиши, что хочешь добавить" : "Нужно название задачи", true);
+      if (isNote ? !s.body : !s.title) return toast(isNote ? "Write what you want to add" : "The task needs a title", true);
       busy(true);
       const pubId = await S.suggest(s);
       if (isAdmin) {
-        await refresh(); toast("Опубликовано");
+        await refresh(); toast("Published");
         if (isNote) route(); else location.hash = "#t-" + pubId;
         return;
       }
@@ -499,23 +499,23 @@ document.addEventListener("submit", async e => {
       busy(true);
       isAdmin = await S.login(trim("email"), v.password || "");
       signedIn = true;
-      toast(isAdmin ? "Привет, админ" : "Этот аккаунт не админ", !isAdmin);
+      toast(isAdmin ? "Hi, admin" : "This account is not an admin", !isAdmin);
       updateAdminLink(0); route();
     }
     if (f.id === "editForm") {
-      if (!trim("title")) return toast("Нужно название", true);
+      if (!trim("title")) return toast("A title is required", true);
       busy(true);
       await S.updateTask(f.dataset.id, { title: trim("title"), description: (v.body || "").trim() });
-      editing = null; await refresh(); toast("Сохранено"); route();
+      editing = null; await refresh(); toast("Saved"); route();
     }
   } catch (err) {
-    toast("Не получилось: " + errText(err), true);
+    toast("Something went wrong: " + errText(err), true);
   } finally { busy(false); }
 });
 
-/* ---------- кнопки ---------- */
+/* ---------- buttons ---------- */
 const armed = new WeakMap();
-function confirmTwice(b, label) {           // первый клик — «Точно?», второй — действие
+function confirmTwice(b, label) {           // first click asks for confirmation, second click acts
   if (armed.get(b)) return true;
   const old = b.textContent; b.textContent = label; armed.set(b, true);
   setTimeout(() => { if (b.isConnected) { b.textContent = old; armed.delete(b); } }, 4000);
@@ -531,33 +531,33 @@ document.addEventListener("click", async e => {
     if (act === "more-note") { sent["note-" + b.dataset.id] = false; return route(); }
     if (act === "edit") { editing = b.dataset.id; return route(); }
     if (act === "cancel-edit") { editing = null; return route(); }
-    if (act === "logout") { await S.logout(); isAdmin = false; signedIn = false; updateAdminLink(0); toast("Вышли"); return route(); }
+    if (act === "logout") { await S.logout(); isAdmin = false; signedIn = false; updateAdminLink(0); toast("Signed out"); return route(); }
     if (act === "del-task") {
-      if (!confirmTwice(b, "Точно удалить?")) return;
-      b.disabled = true; await S.deleteTask(b.dataset.id); await refresh(); toast("Задача удалена"); location.hash = ""; return route();
+      if (!confirmTwice(b, "Really delete?")) return;
+      b.disabled = true; await S.deleteTask(b.dataset.id); await refresh(); toast("Task deleted"); location.hash = ""; return route();
     }
     if (act === "del-note") {
-      if (!confirmTwice(b, "точно удалить?")) return;
-      await S.deleteNote(b.dataset.id); await refresh(); toast("Удалено"); return route();
+      if (!confirmTwice(b, "really delete?")) return;
+      await S.deleteNote(b.dataset.id); await refresh(); toast("Deleted"); return route();
     }
     if (act === "approve" || act === "reject") {
       card.querySelectorAll("button").forEach(x => x.disabled = true);
       if (act === "approve") {
         const t = card.querySelector("[name=title]"), body = card.querySelector("[name=body]").value.trim();
-        if (card.dataset.kind === "note" && !body) { toast("Текст дополнения пустой", true); card.querySelectorAll("button").forEach(x => x.disabled = false); return; }
+        if (card.dataset.kind === "note" && !body) { toast("The addition text is empty", true); card.querySelectorAll("button").forEach(x => x.disabled = false); return; }
         await S.approve(card.dataset.id, t ? t.value.trim() : null, body);
-        await refresh(); toast("Опубликовано");
-      } else { await S.reject(card.dataset.id); toast("Отклонено"); }
+        await refresh(); toast("Published");
+      } else { await S.reject(card.dataset.id); toast("Rejected"); }
       return renderAdmin();
     }
   } catch (err) {
-    toast("Не получилось: " + errText(err), true);
+    toast("Something went wrong: " + errText(err), true);
     if (card) card.querySelectorAll("button").forEach(x => x.disabled = false);
     b.disabled = false;
   }
 });
 
-/* ---------- старт ---------- */
+/* ---------- start ---------- */
 $("#siteTitle").textContent = C.title;
 $("#siteSub").textContent = C.subtitle;
 document.title = C.title;
