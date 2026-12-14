@@ -48,6 +48,24 @@ create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
 
+-- ---------- "Solved" status (safe to re-run) ----------
+
+alter table public.tasks
+  add column if not exists solved_at timestamptz,
+  add column if not exists solved_by text check (char_length(solved_by) <= 60),
+  add column if not exists solution  text check (char_length(solution) <= 4000);
+
+alter table public.suggestions drop constraint if exists suggestions_kind_check;
+alter table public.suggestions add constraint suggestions_kind_check
+  check (kind in ('task', 'note', 'solved'));
+
+alter table public.suggestions drop constraint if exists suggestion_shape;
+alter table public.suggestions add constraint suggestion_shape check (
+     (kind = 'task' and task_id is null and char_length(trim(coalesce(title, ''))) >= 1)
+  or (kind = 'note' and task_id is not null and char_length(trim(body)) >= 1)
+  or (kind = 'solved' and task_id is not null)
+);
+
 -- ---------- Проверка «я админ?» ----------
 
 create or replace function public.is_admin()
@@ -115,20 +133,24 @@ declare
   s public.suggestions;
 begin
   if not public.is_admin() then
-    raise exception 'Только админ может одобрять' using errcode = '42501';
+    raise exception 'Only an admin can approve' using errcode = '42501';
   end if;
 
   select * into s from public.suggestions where id = sid and status = 'pending' for update;
   if not found then
-    raise exception 'Предложение не найдено или уже обработано';
+    raise exception 'Suggestion not found or already processed';
   end if;
 
   if s.kind = 'task' then
     insert into public.tasks (title, description, author)
     values (coalesce(nullif(trim(new_title), ''), s.title), coalesce(new_body, s.body), s.author);
-  else
+  elsif s.kind = 'note' then
     insert into public.task_notes (task_id, body, author)
     values (s.task_id, coalesce(nullif(trim(new_body), ''), s.body), s.author);
+  elsif s.kind = 'solved' then
+    update public.tasks
+    set solved_at = now(), solved_by = s.author, solution = trim(coalesce(new_body, s.body))
+    where id = s.task_id;
   end if;
 
   update public.suggestions set status = 'approved', reviewed_at = now() where id = sid;

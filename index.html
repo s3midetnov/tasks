@@ -86,6 +86,9 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
 .list .n{grid-row:1/3;grid-column:2;align-self:center;font-size:14px;font-weight:700;color:var(--slate);text-align:end}
 .list .n b{display:block;font-size:20px;color:var(--ink)}
 .empty{padding:40px 0;color:var(--slate)}
+.list li.solved a,.list li.solved a:hover{background:var(--y);color:#101418;margin-top:6px;margin-bottom:6px}
+.list li.solved a:hover{filter:brightness(.95)}
+.list li.solved .d,.list li.solved .n,.list li.solved .n b{color:#101418}
 </style>
 <main class="wrap">
   <section id="v-list">
@@ -111,6 +114,11 @@ main.wrap{padding-top:28px;padding-bottom:56px;min-height:55vh}
 .ok{padding:22px;border-radius:14px;background:var(--soft)}
 .ok h3{font-size:22px;margin-bottom:6px}
 .admin-tools{margin-top:18px}
+.solution{margin-top:28px;padding:18px 22px;border-radius:14px;background:var(--y);color:#101418}
+.solution h3{font-size:20px}
+.solution .rich{margin-top:8px;max-width:66ch}
+.solution .meta{margin-top:6px;color:#101418}
+.solution .btn{margin-top:12px;color:#101418;border-color:#101418}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--red);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 </style>
   <section id="v-task" class="task"></section>
@@ -227,7 +235,8 @@ async function supaStore() {
     },
     async publish(s) {
       if (s.kind === "task") return ok(await sb.from("tasks").insert({ title: s.title, description: s.body || "", author: s.author || null }).select("id").single()).id;
-      ok(await sb.from("task_notes").insert({ task_id: s.task_id, body: s.body, author: s.author || null }));
+      if (s.kind === "solved") ok(await sb.from("tasks").update({ solved_at: new Date().toISOString(), solved_by: s.author || null, solution: s.body || "" }).eq("id", s.task_id));
+      else ok(await sb.from("task_notes").insert({ task_id: s.task_id, body: s.body, author: s.author || null }));
       return s.task_id;
     },
     async suggestions(status) {
@@ -253,7 +262,8 @@ function demoStore() {
     const t = [
       { id: uid(), title: "Find a house for the weekend", description: "We need a house for 6–8 people at the end of January, near a station, with a kitchen.\nBudget: up to 60 per person per night.", author: "Alex", created_at: ago(70) },
       { id: uid(), title: "Make a road trip playlist", description: "About four hours of driving. Send links and genre requests, and I will put it all into one playlist.", author: "Mia", created_at: ago(30) },
-      { id: uid(), title: "Work out who owes whom after the trip", description: "Make a table of who spent how much on food, fuel and lodging, then work out the transfers.", author: null, created_at: ago(5) }
+      { id: uid(), title: "Work out who owes whom after the trip", description: "Make a table of who spent how much on food, fuel and lodging, then work out the transfers.", author: null, created_at: ago(5) },
+        { id: uid(), title: "Book the train tickets", description: "Morning train there, evening train back.", author: "Mia", created_at: ago(2), solved_at: ago(1), solved_by: "Dan", solution: "Booked, tickets are in the group chat." }
     ];
     return {
       tasks: t,
@@ -290,7 +300,9 @@ function demoStore() {
     async publish(s) {
       const d = get();
       if (s.kind === "task") { const id = uid(); d.tasks.push({ id, title: s.title, description: s.body || "", author: s.author || null, created_at: now() }); save(); return id; }
-      d.notes.push({ id: uid(), task_id: s.task_id, body: s.body, author: s.author || null, created_at: now() }); save(); return s.task_id;
+      if (s.kind === "solved") Object.assign(d.tasks.find(t => t.id === s.task_id) || {}, { solved_at: now(), solved_by: s.author || null, solution: s.body || "" });
+      else d.notes.push({ id: uid(), task_id: s.task_id, body: s.body, author: s.author || null, created_at: now() });
+      save(); return s.task_id;
     },
     async suggestions(status) {
       const l = get().suggestions.filter(x => x.status === status);
@@ -335,11 +347,12 @@ function renderList() {
   const q = $("#q").value.trim().toLowerCase();
   const counts = {};
   for (const n of data.notes) counts[n.task_id] = (counts[n.task_id] || 0) + 1;
-  const items = data.tasks.filter(t => !q || (t.title + " " + t.description).toLowerCase().includes(q));
+  const items = data.tasks.filter(t => !q || (t.title + " " + t.description).toLowerCase().includes(q))
+    .sort((a, b) => !!a.solved_at - !!b.solved_at);   // solved tasks go to the bottom
   $("#list").innerHTML = items.map(t => {
     const c = counts[t.id] || 0;
-    return `<li><a href="#t-${esc(t.id)}">
-      <span class="t">${esc(t.title)}</span>
+    return `<li${t.solved_at ? ' class="solved"' : ""}><a href="#t-${esc(t.id)}">
+      <span class="t">${t.solved_at ? "✓ Solved: " : ""}${esc(t.title)}</span>
       <span class="n">${c ? `<b>${c}</b>${plural(c, ["addition", "additions"])}` : ""}</span>
       <span class="d">${esc(firstLine(t.description)) || "&nbsp;"}</span>
     </a></li>`;
@@ -383,8 +396,23 @@ function renderTask(id) {
       <div class="row"><button class="btn">${isAdmin ? "Publish" : "Send for review"}</button>
       ${isAdmin ? "" : `<p class="hint">It will appear after approval.</p>`}</div>
     </form>`;
-  box.innerHTML = `<a class="back" href="#">← All tasks</a>${head}
-    <section class="notes"><h3>Additions${notes.length ? " · " + notes.length : ""}</h3>${list}</section>${form}`;
+  const solved = t.solved_at ? `
+    <div class="solution"><h3>✓ Solved</h3>
+      ${t.solution ? `<div class="rich">${rich(t.solution)}</div>` : ""}
+      <div class="meta">${t.solved_by ? esc(t.solved_by) + " · " : ""}${esc(when(t.solved_at))}</div>
+      ${isAdmin ? `<button class="btn ghost small" data-act="reopen" data-id="${esc(t.id)}">Mark as unsolved</button>` : ""}
+    </div>` : "";
+  const solveForm = t.solved_at ? "" : sent["solved-" + id] ? `
+    <div class="ok" style="margin-top:20px"><h3>Thank you!</h3><p class="hint">The task will be marked as solved once an admin approves it.</p></div>` : `
+    <form class="add form" id="solvedForm" data-id="${esc(id)}">
+      <h3>Is this solved?</h3>
+      <label class="f"><span>How was it solved? <small>optional</small></span><textarea class="in" name="body" maxlength="4000" rows="3" placeholder="What was done, a link to the result…"></textarea></label>
+      ${authorField()}${honeypot}
+      <div class="row"><button class="btn">${isAdmin ? "Mark as solved" : "Propose as solved"}</button>
+      ${isAdmin ? "" : `<p class="hint">An admin will check it first.</p>`}</div>
+    </form>`;
+  box.innerHTML = `<a class="back" href="#">← All tasks</a>${head}${solved}
+    <section class="notes"><h3>Additions${notes.length ? " · " + notes.length : ""}</h3>${list}</section>${form}${solveForm}`;
 }
 
 /* ---------- new task ---------- */
@@ -429,7 +457,7 @@ async function renderAdmin() {
   const tab = (k, label, n) => `<button data-act="tab" data-tab="${k}" aria-pressed="${adminTab === k}">${label}${n ? `<span class="k">${n}</span>` : ""}</button>`;
   const card = s => {
     const head = s.kind === "task" ? `<span class="tag">New task</span>`
-      : `<span class="tag note">Addition</span><span>to <a href="#t-${esc(s.task_id)}">“${esc(titleOf(s.task_id))}”</a></span>`;
+      : `<span class="tag note">${s.kind === "solved" ? "✓ Solved?" : "Addition"}</span><span>${s.kind === "solved" ? "for" : "to"} <a href="#t-${esc(s.task_id)}">“${esc(titleOf(s.task_id))}”</a></span>`;
     const who = `<div class="meta">${s.author ? esc(s.author) : "Anonymous"} · ${esc(when(s.created_at))}${s.reviewed_at ? ` · <span class="st-${esc(s.status)}">${s.status === "approved" ? "approved" : "rejected"}</span> ${esc(when(s.reviewed_at))}` : ""}</div>`;
     if (s.status !== "pending") return `<article class="sg"><div class="sg-h">${head}</div>
       ${s.title ? `<b>${esc(s.title)}</b>` : ""}${s.body ? `<div class="rich">${rich(s.body)}</div>` : ""}${who}</article>`;
@@ -476,20 +504,22 @@ document.addEventListener("submit", async e => {
   const trim = k => (v[k] || "").trim();
   const busy = on => { if (btn) btn.disabled = on; };
   try {
-    if (f.id === "newForm" || f.id === "noteForm") {
+    if (f.id === "newForm" || f.id === "noteForm" || f.id === "solvedForm") {
       const author = trim("author");
       if (author) ls.set("tasks-name", author);
-      const isNote = f.id === "noteForm", key = isNote ? "note-" + f.dataset.id : "task";
+      const kind = { newForm: "task", noteForm: "note", solvedForm: "solved" }[f.id];
+      const key = kind === "task" ? "task" : kind + "-" + f.dataset.id;
       if (trim("website")) { sent[key] = true; return route(); }          // a bot filled in the hidden field
       if (!isAdmin && cooldown()) return toast("Wait a few seconds before the next suggestion", true);
-      const s = isNote ? { kind: "note", task_id: f.dataset.id, body: trim("body"), author }
-                       : { kind: "task", title: trim("title"), body: trim("body"), author };
-      if (isNote ? !s.body : !s.title) return toast(isNote ? "Write what you want to add" : "The task needs a title", true);
+      const s = kind === "task" ? { kind, title: trim("title"), body: trim("body"), author }
+                                : { kind, task_id: f.dataset.id, body: trim("body"), author };
+      if (kind === "task" && !s.title) return toast("The task needs a title", true);
+      if (kind === "note" && !s.body) return toast("Write what you want to add", true);
       busy(true);
       const pubId = await S.suggest(s);
       if (isAdmin) {
         await refresh(); toast("Published");
-        if (isNote) route(); else location.hash = "#t-" + pubId;
+        if (kind === "task") location.hash = "#t-" + pubId; else route();
         return;
       }
       ls.set("tasks-last", String(Date.now()));
@@ -535,6 +565,9 @@ document.addEventListener("click", async e => {
     if (act === "del-task") {
       if (!confirmTwice(b, "Really delete?")) return;
       b.disabled = true; await S.deleteTask(b.dataset.id); await refresh(); toast("Task deleted"); location.hash = ""; return route();
+    }
+    if (act === "reopen") {
+      b.disabled = true; sent["solved-" + b.dataset.id] = false; await S.updateTask(b.dataset.id, { solved_at: null, solved_by: null, solution: null }); await refresh(); toast("Marked as unsolved"); return route();
     }
     if (act === "del-note") {
       if (!confirmTwice(b, "really delete?")) return;
